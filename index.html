@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文案随机抽取复制工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f4f8 0%, #e8edf5 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(30, 60, 100, 0.1);
+            padding: 35px;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 24px;
+            color: #1f2937;
+            margin-bottom: 30px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* 上传区域 */
+        .upload-wrap {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+        }
+
+        .sub-tip {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        /* 下拉选择区域 */
+        .select-wrap {
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .select-wrap label {
+            font-size: 15px;
+            color: #374151;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        #sheetDrop {
+            flex: 1;
+            max-width: 280px;
+            padding: 10px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #374151;
+            transition: border 0.2s;
+            outline: none;
+        }
+
+        #sheetDrop:focus {
+            border-color: #3b82f6;
+        }
+
+        /* 操作栏 */
+        .action-wrap {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .action-wrap label {
+            font-size: 15px;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        #copyCount {
+            width: 90px;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        #copyCount:focus {
+            border-color: #3b82f6;
+        }
+
+        .copy-btn {
+            padding: 10px 26px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+        }
+
+        .copy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+        }
+
+        /* 新增日期复制按钮样式 */
+        .date-copy-btn {
+            padding: 10px 26px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+        }
+
+        .max-date-btn {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+        }
+
+        .normal-date-btn {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+        }
+
+        /* 新增常规_信息确认按钮样式 */
+        .info-confirm-btn {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        .date-copy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+        }
+
+        .normal-date-btn:hover {
+            box-shadow: 0 6px 16px rgba(249, 115, 22, 0.35);
+        }
+
+        .info-confirm-btn:hover {
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.35);
+        }
+
+        /* 提示文字 */
+        .msg-tip {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding-left: 5px;
+        }
+
+        /* 表格区域 已隐藏 */
+        .table-box {
+            display: none;
+            overflow-x: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td {
+            padding: 12px 15px;
+            border: 1px solid #e5e7eb;
+            font-size: 14px;
+            color: #4b5563;
+            background: #fafbfc;
+        }
+
+        tr:nth-child(even) td {
+            background: #f3f4f6;
+        }
+
+        /* 结果区域 */
+        .result-box {
+            padding: 18px;
+            background: #f0fdf4;
+            border: 1px solid #d1fae5;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 15px;
+            color: #065f46;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        #resultContent {
+            font-size: 13px;
+            color: #1f2937;
+            white-space: pre-wrap;
+            line-height: 1.7;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 class="title">📑 文案随机抽取复制工具</h2>
+
+        <!-- 上传区域 -->
+        <div class="upload-wrap">
+            <label class="upload-btn" for="fileInput">📁 上传 Excel 表格</label>
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+            <p class="sub-tip">支持 .xlsx / .xls 格式，自动过滤空白行</p>
+        </div>
+
+        <!-- 工作表下拉选择 -->
+        <div class="select-wrap">
+            <label>选择工作表：</label>
+            <select id="sheetDrop">
+                <option value="">请先上传表格</option>
+            </select>
+        </div>
+
+        <!-- 抽取操作 -->
+        <div class="action-wrap">
+            <label>抽取数量：</label>
+            <input type="number" id="copyCount" min="1" value="9">
+            <button class="copy-btn" id="randomBtn">🎲 随机抽取并复制</button>
+            <!-- 原有日期按钮 -->
+            <button class="date-copy-btn max-date-btn" id="maxDateBtn">📅 最大_高潜成交</button>
+            <button class="date-copy-btn normal-date-btn" id="normalDateBtn">📅 常规_高潜成交</button>
+            <!-- 新增：常规_信息确认按钮 -->
+            <button class="date-copy-btn info-confirm-btn" id="infoConfirmBtn">📅 常规_信息确认</button>
+        </div>
+
+        <!-- 提示信息 -->
+        <div class="msg-tip" id="msgTip"></div>
+
+        <!-- 表格预览 已隐藏 -->
+        <div class="table-box" id="tableContainer"></div>
+
+        <!-- 复制结果 -->
+        <div class="result-box" id="resultBox">
+            <div class="result-title">✅ 抽取结果</div>
+            <pre id="resultContent"></pre>
+        </div>
+    </div>
+
+<script>
+    let workbook = null;
+    let sheetNames = [];
+    let currentSheet = "";
+    let currentData = [];
+
+    const fileInput = document.getElementById("fileInput");
+    const sheetDrop = document.getElementById("sheetDrop");
+    const tableContainer = document.getElementById("tableContainer");
+    const randomBtn = document.getElementById("randomBtn");
+    const resultBox = document.getElementById("resultBox");
+    const resultContent = document.getElementById("resultContent");
+    const msgTip = document.getElementById("msgTip");
+    const copyCountInput = document.getElementById("copyCount");
+    // 原有按钮元素
+    const maxDateBtn = document.getElementById("maxDateBtn");
+    const normalDateBtn = document.getElementById("normalDateBtn");
+    // 新增：常规_信息确认按钮元素
+    const infoConfirmBtn = document.getElementById("infoConfirmBtn");
+
+    // 判断空白行
+    function isEmptyRow(row) {
+        if (!row) return true;
+        return row.every(cell => {
+            let val = String(cell ?? "").trim();
+            return val === "";
+        });
+    }
+
+    function clearMsg() {
+        msgTip.innerText = "";
+    }
+
+    function setMsg(text, isSuccess = true) {
+        msgTip.innerHTML = text.replace(/\n/g, "<br>");
+        msgTip.style.color = isSuccess ? "#059669" : "#dc2626";
+    }
+
+    // 获取格式化日期（xx_xx 月份_日期）
+    function getFormattedDate() {
+        const now = new Date();
+        const month = String(now.getMonth() + 1).padStart(2, '0'); // 月份从0开始，补零
+        const day = String(now.getDate()).padStart(2, '0'); // 日期补零
+        return `${month}_${day}`;
+    }
+
+    // 复制文本到剪贴板
+    async function copyToClipboard(text, successTip, failTip) {
+        try {
+            await navigator.clipboard.writeText(text);
+            setMsg(successTip, true);
+        } catch (e) {
+            setMsg(failTip, false);
+        }
+    }
+
+    // 上传Excel
+    fileInput.addEventListener("change", e => {
+        clearMsg();
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const data = new Uint8Array(e.target.result);
+            workbook = XLSX.read(data, { type: "array" });
+            sheetNames = workbook.SheetNames;
+            if (sheetNames.length === 0) {
+                setMsg("未检测到有效工作表", false);
+                return;
+            }
+            sheetDrop.innerHTML = "";
+            sheetNames.forEach(name=>{
+                const opt = document.createElement("option");
+                opt.value = name;
+                opt.innerText = name;
+                sheetDrop.appendChild(opt);
+            });
+            currentSheet = sheetNames[0];
+            renderTable();
+            setMsg(`已加载完成，共 ${sheetNames.length} 个工作表`);
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // 下拉切换工作表
+    sheetDrop.addEventListener("change",()=>{
+        clearMsg();
+        currentSheet = sheetDrop.value;
+        renderTable();
+    });
+
+    // 渲染表格（无表头，纯文案）
+    function renderTable() {
+        const sheet = workbook.Sheets[currentSheet];
+        const rawData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const validRows = rawData.filter(row => !isEmptyRow(row));
+        currentData = validRows;
+        // 不渲染表格，直接结束
+    }
+
+    // 随机抽取复制核心逻辑
+    randomBtn.addEventListener("click", async () => {
+        clearMsg();
+        if (!workbook) {
+            setMsg("请先上传表格", false);
+            return;
+        }
+        if (currentData.length <= 0) {
+            setMsg("当前单元格仅有0条文案\n✅ 成功复制0条文案\n❌ 复制失败0条文案", false);
+            return;
+        }
+
+        let targetCount = parseInt(copyCountInput.value) || 9;
+        if (targetCount < 1) targetCount = 1;
+
+        const validRows = currentData;
+        const totalAvailable = validRows.length;
+        const shuffled = [...validRows].sort(() => Math.random() - 0.5);
+        const realCopy = Math.min(targetCount, totalAvailable);
+        const failCount = targetCount - realCopy;
+        const selected = shuffled.slice(0, realCopy);
+
+        let result = "";
+        selected.forEach(row => {
+            result += row.map(c => String(c ?? "").trim()).join("\t") + "\n";
+        });
+
+        resultContent.textContent = result;
+        resultBox.style.display = "block";
+
+        try {
+            await navigator.clipboard.writeText(result);
+            let tip = "";
+            if (realCopy < targetCount) {
+                tip = `当前单元格仅有${totalAvailable}条文案\n✅ 成功复制${realCopy}条文案\n❌ 复制失败${failCount}条文案`;
+            } else {
+                tip = `✅ 成功复制${realCopy}条文案\n❌ 复制失败${failCount}条文案`;
+            }
+            setMsg(tip, true);
+        } catch (e) {
+            const failRate = targetCount > 0 ? failCount / targetCount : 0;
+            if (failRate >= 0.7) {
+                setMsg("❌ 复制失败，请手动复制下方结果", false);
+            } else {
+                setMsg(`✅ 成功复制${realCopy}条文案\n❌ 复制失败${failCount}条文案`, false);
+            }
+        }
+    });
+
+    // 最大_高潜成交 按钮点击事件
+    maxDateBtn.addEventListener("click", () => {
+        const dateStr = getFormattedDate();
+        const copyText = `最大_高潜成交_${dateStr}_`;
+        copyToClipboard(
+            copyText,
+            `✅ 已复制：${copyText}`,
+            `❌ 复制失败，请手动复制：${copyText}`
+        );
+    });
+
+    // 常规_高潜成交 按钮点击事件
+    normalDateBtn.addEventListener("click", () => {
+        const dateStr = getFormattedDate();
+        const copyText = `常规_高潜成交_${dateStr}_`;
+        copyToClipboard(
+            copyText,
+            `✅ 已复制：${copyText}`,
+            `❌ 复制失败，请手动复制：${copyText}`
+        );
+    });
+
+    // 新增：常规_信息确认 按钮点击事件
+    infoConfirmBtn.addEventListener("click", () => {
+        const dateStr = getFormattedDate();
+        const copyText = `常规_信息确认_${dateStr}_`;
+        copyToClipboard(
+            copyText,
+            `✅ 已复制：${copyText}`,
+            `❌ 复制失败，请手动复制：${copyText}`
+        );
+    });
+</script>
+</body>
+</html>
